@@ -3,7 +3,7 @@
 Aplikasi web **Manajer Tugas Kuliah** berbasis **Vite** dan **TypeScript** (`vanilla-ts`, tanpa framework) untuk membantu mahasiswa mencatat, mengelola, dan memantau progres tugas perkuliahan secara rapi dan responsif.
 
 - **Repositori GitHub**: [https://github.com/sausansyakiraa/tugas-kuliah-vite](https://github.com/sausansyakiraa/tugas-kuliah-vite)
-- **Demo Online (Vercel)**: *(akan diperbarui setelah deploy pada Fase 8)*
+- **Demo Online (Vercel)**: [https://tugas-kuliah-vite.vercel.app](https://tugas-kuliah-vite.vercel.app)
 - **Dibuat oleh**: Sausan Syakira R (NIM: 1247050055)
 
 ## Fitur Utama
