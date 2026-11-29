@@ -1,0 +1,51 @@
+/* ==========================================================================
+   RESPONSIVE LAYOUT & THEME POLISH (branch: feature/ui-styling)
+   Semua warna, radius, bayangan, dan jarak memakai CSS custom properties :root.
+   ========================================================================== */
+
+.site-header {
+  box-shadow: var(--shadow-sm);
+}
+
+.brand-badge {
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.brand-badge:hover {
+  transform: translateY(-1px);
+}
+
+.summary-card {
+  transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.summary-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.site-footer {
+  background: var(--surface-elevated);
+}
+
+.site-footer__inner {
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (min-width: 640px) {
+  .card {
+    padding: var(--space-6);
+  }
+
+  .summary-card__value {
+    font-size: 1.65rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .main-layout {
+    padding-block: var(--space-8);
+  }
+}

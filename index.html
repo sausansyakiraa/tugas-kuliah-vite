@@ -1,13 +1,69 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>tugas-kuliah-vite</title>
+    <title>Manajer Tugas Kuliah — Vite + TypeScript</title>
+    <meta
+      name="description"
+      content="Aplikasi web Manajer Tugas Kuliah berbasis Vite dan TypeScript untuk mencatat, mengedit, dan memantau status tugas perkuliahan."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237C5CD6'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='26' fill='%23FAFAF7'%3EMT%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
-    <div id="app"></div>
+    <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="site-header__brand">
+          <span class="brand-badge" aria-hidden="true">MT</span>
+          <div>
+            <h1 id="app-title" class="site-header__title">Manajer Tugas Kuliah</h1>
+            <p id="app-subtitle" class="site-header__subtitle">
+              Kelola jadwal &amp; progres tugas perkuliahan dengan rapi
+            </p>
+          </div>
+        </div>
+        <div class="site-header__meta">
+          <span id="app-version-badge" class="version-pill">v1.0.0</span>
+          <button
+            type="button"
+            id="theme-toggle"
+            class="btn btn--ghost btn--icon"
+            aria-label="Ganti tema tampilan"
+            aria-pressed="false"
+          >
+            Tema
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="container main-layout">
+      <div id="app"></div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <p id="footer-app-info" class="site-footer__text">
+          Manajer Tugas Kuliah &middot; v1.0.0
+        </p>
+        <p id="footer-author-info" class="site-footer__meta">
+          Dibuat oleh Sausan Syakira R
+        </p>
+      </div>
+    </footer>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
