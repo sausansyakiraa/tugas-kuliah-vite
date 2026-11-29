@@ -1,5 +1,7 @@
 import { nanoid } from 'nanoid';
 import './style.css';
+import './polish.css';
+import { createDocsSection } from './docs';
 import { env } from './env';
 import { loadFromStorage, saveToStorage } from './storage';
 import type { FilterType, Task, TaskFormData, TaskStatus } from './types';
@@ -13,10 +15,15 @@ import { calculateSummary, filterTasks } from './utils';
 
 const STORAGE_KEY: string = 'manajer-tugas-kuliah:tasks:v1';
 const THEME_KEY: string = 'manajer-tugas-kuliah:theme';
+const AUTHOR_NIM: string = '1247050055';
+
+type ActiveTab = 'tasks' | 'docs';
 
 // TS: Array type (Task[]) & Union type (FilterType) untuk state aplikasi
 let tasks: Task[] = loadFromStorage<Task[]>(STORAGE_KEY, []);
 let activeFilter: FilterType = 'Semua';
+let activeTab: ActiveTab =
+  window.location.hash === '#penjelasan' ? 'docs' : 'tasks';
 
 function applyEnvMetadata(): void {
   const versionBadge = document.querySelector<HTMLElement>('#app-version-badge');
@@ -30,7 +37,7 @@ function applyEnvMetadata(): void {
     footerInfo.textContent = `${env.appName} · v${env.appVersion}`;
   }
   if (footerAuthor) {
-    footerAuthor.textContent = `Dibuat oleh ${env.appAuthor}`;
+    footerAuthor.textContent = `Dibuat oleh ${env.appAuthor} (NIM: ${AUTHOR_NIM})`;
   }
 }
 
@@ -65,6 +72,23 @@ function initApp(): void {
   if (!appRoot) {
     return;
   }
+
+  // Navigasi tab tanpa router (#penjelasan / Daftar Tugas)
+  const navTabs = document.createElement('nav');
+  navTabs.className = 'page-tabs';
+  navTabs.setAttribute('aria-label', 'Navigasi tampilan aplikasi');
+
+  const tasksTabBtn = document.createElement('button');
+  tasksTabBtn.type = 'button';
+  tasksTabBtn.className = 'page-tab';
+  tasksTabBtn.textContent = 'Daftar Tugas';
+
+  const docsTabBtn = document.createElement('button');
+  docsTabBtn.type = 'button';
+  docsTabBtn.className = 'page-tab';
+  docsTabBtn.textContent = 'Tentang Proyek';
+
+  navTabs.append(tasksTabBtn, docsTabBtn);
 
   const workspace = document.createElement('div');
   workspace.className = 'workspace-grid';
@@ -127,6 +151,35 @@ function initApp(): void {
     },
   });
 
+  workspace.append(formController.section, listCard);
+  const docsSection = createDocsSection();
+
+  const syncTabs = (): void => {
+    const isDocs = activeTab === 'docs';
+    tasksTabBtn.className = isDocs ? 'page-tab' : 'page-tab page-tab--active';
+    tasksTabBtn.setAttribute('aria-pressed', String(!isDocs));
+
+    docsTabBtn.className = isDocs ? 'page-tab page-tab--active' : 'page-tab';
+    docsTabBtn.setAttribute('aria-pressed', String(isDocs));
+
+    workspace.hidden = isDocs;
+    docsSection.hidden = !isDocs;
+  };
+
+  tasksTabBtn.addEventListener('click', () => {
+    activeTab = 'tasks';
+    if (window.location.hash === '#penjelasan') {
+      history.replaceState(null, '', window.location.pathname);
+    }
+    syncTabs();
+  });
+
+  docsTabBtn.addEventListener('click', () => {
+    activeTab = 'docs';
+    history.replaceState(null, '', '#penjelasan');
+    syncTabs();
+  });
+
   const syncUI = (): void => {
     const summary = calculateSummary(tasks);
     renderTaskSummary(summaryContainer, summary);
@@ -179,8 +232,8 @@ function initApp(): void {
     );
   };
 
-  workspace.append(formController.section, listCard);
-  appRoot.replaceChildren(workspace);
+  appRoot.replaceChildren(navTabs, workspace, docsSection);
+  syncTabs();
   syncUI();
 }
 
