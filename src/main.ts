@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 import './style.css';
 import { env } from './env';
 import { loadFromStorage, saveToStorage } from './storage';
-import type { Task, TaskFormData } from './types';
+import type { Task, TaskFormData, TaskStatus } from './types';
 import { createTaskFormSection, renderTaskList } from './ui';
 
 const STORAGE_KEY: string = 'manajer-tugas-kuliah:tasks:v1';
@@ -77,28 +77,71 @@ function initApp(): void {
   const listContainer = document.createElement('div');
   listCard.append(listHeader, listContainer);
 
-  const syncList = (): void => {
-    renderTaskList(listContainer, tasks);
-  };
-
-  const { section: formSection } = createTaskFormSection({
-    onSubmitTask: (data: TaskFormData) => {
-      const newTask: Task = {
-        id: nanoid(),
-        judul: data.judul,
-        matkul: data.matkul,
-        deadline: data.deadline,
-        deskripsi: data.deskripsi || undefined,
-        status: 'Belum Selesai',
-        createdAt: Date.now(),
-      };
-      tasks = [newTask, ...tasks];
+  const formController = createTaskFormSection({
+    onSubmitTask: (data: TaskFormData, editingId: string | null) => {
+      if (editingId) {
+        tasks = tasks.map((task) =>
+          task.id === editingId
+            ? {
+                ...task,
+                judul: data.judul,
+                matkul: data.matkul,
+                deadline: data.deadline,
+                deskripsi: data.deskripsi || undefined,
+              }
+            : task
+        );
+      } else {
+        const newTask: Task = {
+          id: nanoid(),
+          judul: data.judul,
+          matkul: data.matkul,
+          deadline: data.deadline,
+          deskripsi: data.deskripsi || undefined,
+          status: 'Belum Selesai',
+          createdAt: Date.now(),
+        };
+        tasks = [newTask, ...tasks];
+      }
       saveToStorage<Task[]>(STORAGE_KEY, tasks);
       syncList();
     },
+    onCancelEdit: () => {
+      // Form sudah di-reset oleh controller
+    },
   });
 
-  workspace.append(formSection, listCard);
+  const syncList = (): void => {
+    renderTaskList(listContainer, tasks, {
+      onToggleStatus: (id: string) => {
+        tasks = tasks.map((task) => {
+          if (task.id !== id) return task;
+          const nextStatus: TaskStatus =
+            task.status === 'Selesai' ? 'Belum Selesai' : 'Selesai';
+          return { ...task, status: nextStatus };
+        });
+        saveToStorage<Task[]>(STORAGE_KEY, tasks);
+        syncList();
+      },
+      onEditTask: (task: Task) => {
+        formController.startEdit(task);
+        formController.section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      },
+      onDeleteTask: (id: string) => {
+        const target = tasks.find((task) => task.id === id);
+        if (!target) return;
+        const confirmed: boolean = window.confirm(
+          `Hapus tugas "${target.judul}"? Tindakan ini tidak bisa dibatalkan.`
+        );
+        if (!confirmed) return;
+        tasks = tasks.filter((task) => task.id !== id);
+        saveToStorage<Task[]>(STORAGE_KEY, tasks);
+        syncList();
+      },
+    });
+  };
+
+  workspace.append(formController.section, listCard);
   appRoot.replaceChildren(workspace);
   syncList();
 }

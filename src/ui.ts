@@ -1,19 +1,31 @@
 import { DAFTAR_MATKUL, type Task, type TaskFormData } from './types';
 import { formatDeadline, isOverdue } from './utils';
 
-export interface RenderAppCallbacks {
-  onSubmitTask: (data: TaskFormData) => void;
+export interface FormCallbacks {
+  onSubmitTask: (data: TaskFormData, editingId: string | null) => void;
+  onCancelEdit: () => void;
 }
 
-export function createTaskFormSection(
-  callbacks: RenderAppCallbacks
-): {
+export interface TaskListCallbacks {
+  onToggleStatus: (id: string) => void;
+  onEditTask: (task: Task) => void;
+  onDeleteTask: (id: string) => void;
+}
+
+export interface TaskFormController {
   section: HTMLElement;
+  startEdit: (task: Task) => void;
   resetForm: () => void;
-} {
+}
+
+export function createTaskFormSection(callbacks: FormCallbacks): TaskFormController {
   const section = document.createElement('section');
   section.className = 'card card--form';
   section.setAttribute('aria-labelledby', 'form-heading');
+
+  // TS: Primitive types (boolean & string | null) untuk melacak status mode edit
+  let isEditing: boolean = false;
+  let editingTaskId: string | null = null;
 
   const header = document.createElement('div');
   header.className = 'card__header';
@@ -118,21 +130,54 @@ export function createTaskFormSection(
 
   descGroup.append(descLabel, descInput);
 
-  // Tombol Submit
+  // Tombol Submit & Batal Edit
   const actions = document.createElement('div');
   actions.className = 'form-actions';
+
   const submitBtn = document.createElement('button');
   submitBtn.type = 'submit';
   submitBtn.className = 'btn btn--primary';
   submitBtn.textContent = 'Simpan Tugas';
-  actions.append(submitBtn);
 
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'btn btn--secondary';
+  cancelBtn.textContent = 'Batal Edit';
+  cancelBtn.hidden = true;
+
+  actions.append(submitBtn, cancelBtn);
   form.append(judulGroup, matkulGroup, deadlineGroup, descGroup, actions);
 
   const resetForm = (): void => {
+    isEditing = false;
+    editingTaskId = null;
     form.reset();
     judulError.textContent = '';
+    heading.textContent = 'Tambah Tugas Baru';
+    submitBtn.textContent = 'Simpan Tugas';
+    cancelBtn.hidden = true;
+    section.classList.remove('card--editing');
   };
+
+  const startEdit = (task: Task): void => {
+    isEditing = true;
+    editingTaskId = task.id;
+    judulInput.value = task.judul;
+    matkulInput.value = task.matkul;
+    deadlineInput.value = task.deadline;
+    descInput.value = task.deskripsi ?? '';
+    judulError.textContent = '';
+    heading.textContent = 'Edit Tugas';
+    submitBtn.textContent = 'Simpan Perubahan';
+    cancelBtn.hidden = false;
+    section.classList.add('card--editing');
+    judulInput.focus();
+  };
+
+  cancelBtn.addEventListener('click', () => {
+    resetForm();
+    callbacks.onCancelEdit();
+  });
 
   form.addEventListener('submit', (event: SubmitEvent) => {
     event.preventDefault();
@@ -145,20 +190,28 @@ export function createTaskFormSection(
     }
 
     judulError.textContent = '';
-    callbacks.onSubmitTask({
-      judul,
-      matkul: matkulInput.value.trim() || 'Umum',
-      deadline: deadlineInput.value,
-      deskripsi: descInput.value.trim(),
-    });
+    callbacks.onSubmitTask(
+      {
+        judul,
+        matkul: matkulInput.value.trim() || 'Umum',
+        deadline: deadlineInput.value,
+        deskripsi: descInput.value.trim(),
+      },
+      isEditing ? editingTaskId : null
+    );
     resetForm();
   });
 
   section.append(header, form);
-  return { section, resetForm };
+  return { section, startEdit, resetForm };
 }
 
-export function renderTaskList(container: HTMLElement, tasks: Task[]): void {
+export function renderTaskList(
+  container: HTMLElement,
+  tasks: Task[],
+  callbacks: TaskListCallbacks,
+  emptyMessage?: { title: string; desc: string }
+): void {
   container.replaceChildren();
 
   if (tasks.length === 0) {
@@ -167,11 +220,12 @@ export function renderTaskList(container: HTMLElement, tasks: Task[]): void {
 
     const title = document.createElement('h3');
     title.className = 'empty-state__title';
-    title.textContent = 'Belum ada tugas kuliah';
+    title.textContent = emptyMessage?.title ?? 'Belum ada tugas kuliah';
 
     const desc = document.createElement('p');
     desc.className = 'empty-state__desc';
     desc.textContent =
+      emptyMessage?.desc ??
       'Tambahkan tugas pertamamu melalui formulir agar semua deadline terpantau rapi.';
 
     empty.append(title, desc);
@@ -226,6 +280,31 @@ export function renderTaskList(container: HTMLElement, tasks: Task[]): void {
       desc.textContent = task.deskripsi;
       item.append(desc);
     }
+
+    const actions = document.createElement('div');
+    actions.className = 'task-item__actions';
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'btn btn--secondary btn--sm';
+    toggleBtn.textContent =
+      task.status === 'Selesai' ? 'Tandai Belum Selesai' : 'Tandai Selesai';
+    toggleBtn.addEventListener('click', () => callbacks.onToggleStatus(task.id));
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn btn--ghost btn--sm';
+    editBtn.textContent = 'Edit';
+    editBtn.addEventListener('click', () => callbacks.onEditTask(task));
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.className = 'btn btn--danger btn--sm';
+    deleteBtn.textContent = 'Hapus';
+    deleteBtn.addEventListener('click', () => callbacks.onDeleteTask(task.id));
+
+    actions.append(toggleBtn, editBtn, deleteBtn);
+    item.append(actions);
 
     list.append(item);
   }
