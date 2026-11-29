@@ -1,5 +1,63 @@
-import { DAFTAR_MATKUL, type Task, type TaskFormData } from './types';
+import {
+  DAFTAR_MATKUL,
+  type FilterType,
+  type Task,
+  type TaskFormData,
+  type TaskSummary,
+} from './types';
 import { formatDeadline, isOverdue } from './utils';
+
+const FILTER_OPTIONS: FilterType[] = ['Semua', 'Belum Selesai', 'Selesai'];
+
+export function renderTaskSummary(
+  container: HTMLElement,
+  summary: TaskSummary
+): void {
+  container.replaceChildren();
+
+  const items: Array<{ label: string; value: number }> = [
+    { label: 'Total Tugas', value: summary.total },
+    { label: 'Belum Selesai', value: summary.belumSelesai },
+    { label: 'Selesai', value: summary.selesai },
+  ];
+
+  for (const stat of items) {
+    const card = document.createElement('div');
+    card.className = 'summary-card';
+
+    const val = document.createElement('span');
+    val.className = 'summary-card__value';
+    val.textContent = String(stat.value);
+
+    const lbl = document.createElement('span');
+    lbl.className = 'summary-card__label';
+    lbl.textContent = stat.label;
+
+    card.append(val, lbl);
+    container.append(card);
+  }
+}
+
+export function renderFilterBar(
+  container: HTMLElement,
+  activeFilter: FilterType,
+  onSelectFilter: (filter: FilterType) => void
+): void {
+  container.replaceChildren();
+
+  for (const option of FILTER_OPTIONS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className =
+      option === activeFilter
+        ? 'filter-btn filter-btn--active'
+        : 'filter-btn';
+    btn.setAttribute('aria-pressed', String(option === activeFilter));
+    btn.textContent = option;
+    btn.addEventListener('click', () => onSelectFilter(option));
+    container.append(btn);
+  }
+}
 
 export interface FormCallbacks {
   onSubmitTask: (data: TaskFormData, editingId: string | null) => void;

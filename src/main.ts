@@ -2,14 +2,21 @@ import { nanoid } from 'nanoid';
 import './style.css';
 import { env } from './env';
 import { loadFromStorage, saveToStorage } from './storage';
-import type { Task, TaskFormData, TaskStatus } from './types';
-import { createTaskFormSection, renderTaskList } from './ui';
+import type { FilterType, Task, TaskFormData, TaskStatus } from './types';
+import {
+  createTaskFormSection,
+  renderFilterBar,
+  renderTaskList,
+  renderTaskSummary,
+} from './ui';
+import { calculateSummary, filterTasks } from './utils';
 
 const STORAGE_KEY: string = 'manajer-tugas-kuliah:tasks:v1';
 const THEME_KEY: string = 'manajer-tugas-kuliah:theme';
 
-// TS: Array type (Task[]) untuk menyimpan daftar tugas di memori
+// TS: Array type (Task[]) & Union type (FilterType) untuk state aplikasi
 let tasks: Task[] = loadFromStorage<Task[]>(STORAGE_KEY, []);
+let activeFilter: FilterType = 'Semua';
 
 function applyEnvMetadata(): void {
   const versionBadge = document.querySelector<HTMLElement>('#app-version-badge');
@@ -74,8 +81,17 @@ function initApp(): void {
   listHeading.textContent = 'Daftar Tugas';
   listHeader.append(listHeading);
 
+  const summaryContainer = document.createElement('div');
+  summaryContainer.className = 'summary-grid';
+  summaryContainer.setAttribute('aria-live', 'polite');
+
+  const filterContainer = document.createElement('div');
+  filterContainer.className = 'filter-bar';
+  filterContainer.setAttribute('role', 'group');
+  filterContainer.setAttribute('aria-label', 'Filter status tugas');
+
   const listContainer = document.createElement('div');
-  listCard.append(listHeader, listContainer);
+  listCard.append(listHeader, summaryContainer, filterContainer, listContainer);
 
   const formController = createTaskFormSection({
     onSubmitTask: (data: TaskFormData, editingId: string | null) => {
@@ -104,46 +120,68 @@ function initApp(): void {
         tasks = [newTask, ...tasks];
       }
       saveToStorage<Task[]>(STORAGE_KEY, tasks);
-      syncList();
+      syncUI();
     },
     onCancelEdit: () => {
       // Form sudah di-reset oleh controller
     },
   });
 
-  const syncList = (): void => {
-    renderTaskList(listContainer, tasks, {
-      onToggleStatus: (id: string) => {
-        tasks = tasks.map((task) => {
-          if (task.id !== id) return task;
-          const nextStatus: TaskStatus =
-            task.status === 'Selesai' ? 'Belum Selesai' : 'Selesai';
-          return { ...task, status: nextStatus };
-        });
-        saveToStorage<Task[]>(STORAGE_KEY, tasks);
-        syncList();
-      },
-      onEditTask: (task: Task) => {
-        formController.startEdit(task);
-        formController.section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      },
-      onDeleteTask: (id: string) => {
-        const target = tasks.find((task) => task.id === id);
-        if (!target) return;
-        const confirmed: boolean = window.confirm(
-          `Hapus tugas "${target.judul}"? Tindakan ini tidak bisa dibatalkan.`
-        );
-        if (!confirmed) return;
-        tasks = tasks.filter((task) => task.id !== id);
-        saveToStorage<Task[]>(STORAGE_KEY, tasks);
-        syncList();
-      },
+  const syncUI = (): void => {
+    const summary = calculateSummary(tasks);
+    renderTaskSummary(summaryContainer, summary);
+
+    renderFilterBar(filterContainer, activeFilter, (nextFilter: FilterType) => {
+      activeFilter = nextFilter;
+      syncUI();
     });
+
+    const visibleTasks: Task[] = filterTasks(tasks, activeFilter);
+    const emptyMessage =
+      tasks.length === 0
+        ? undefined
+        : {
+            title: `Tidak ada tugas "${activeFilter}"`,
+            desc: 'Coba pilih filter lain atau tambahkan tugas kuliah baru.',
+          };
+
+    renderTaskList(
+      listContainer,
+      visibleTasks,
+      {
+        onToggleStatus: (id: string) => {
+          tasks = tasks.map((task) => {
+            if (task.id !== id) return task;
+            const nextStatus: TaskStatus =
+              task.status === 'Selesai' ? 'Belum Selesai' : 'Selesai';
+            return { ...task, status: nextStatus };
+          });
+          saveToStorage<Task[]>(STORAGE_KEY, tasks);
+          syncUI();
+        },
+        onEditTask: (task: Task) => {
+          formController.startEdit(task);
+          formController.section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        },
+        onDeleteTask: (id: string) => {
+          const target = tasks.find((task) => task.id === id);
+          if (!target) return;
+          const confirmed: boolean = window.confirm(
+            `Hapus tugas "${target.judul}"? Tindakan ini tidak bisa dibatalkan.`
+          );
+          if (!confirmed) return;
+          tasks = tasks.filter((task) => task.id !== id);
+          saveToStorage<Task[]>(STORAGE_KEY, tasks);
+          syncUI();
+        },
+      },
+      emptyMessage
+    );
   };
 
   workspace.append(formController.section, listCard);
   appRoot.replaceChildren(workspace);
-  syncList();
+  syncUI();
 }
 
 initApp();
