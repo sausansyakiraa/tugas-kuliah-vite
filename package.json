@@ -1,0 +1,20 @@
+{
+  "name": "tugas-kuliah-vite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplikasi web Manajer Tugas Kuliah menggunakan Vite dan TypeScript",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "nanoid": "^6.0.2"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}
