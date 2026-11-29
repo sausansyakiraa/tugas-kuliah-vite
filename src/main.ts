@@ -19,6 +19,10 @@ const AUTHOR_NIM: string = '1247050055';
 
 type ActiveTab = 'tasks' | 'docs';
 
+const prefersReducedMotion: boolean = window.matchMedia(
+  '(prefers-reduced-motion: reduce)'
+).matches;
+
 // TS: Array type (Task[]) & Union type (FilterType) untuk state aplikasi
 let tasks: Task[] = loadFromStorage<Task[]>(STORAGE_KEY, []);
 let activeFilter: FilterType = 'Semua';
@@ -43,52 +47,135 @@ function applyEnvMetadata(): void {
 
 function setupThemeToggle(): void {
   const toggleBtn = document.querySelector<HTMLButtonElement>('#theme-toggle');
-  const savedTheme: string = loadFromStorage<string>(THEME_KEY, 'light');
+  if (!toggleBtn) return;
+
+  const root = document.documentElement;
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
   const applyTheme = (theme: string): void => {
     const isDark: boolean = theme === 'dark'; // TS: Primitive type (boolean)
-    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-    if (toggleBtn) {
-      toggleBtn.textContent = isDark ? 'Mode Terang' : 'Mode Gelap';
-      toggleBtn.setAttribute('aria-pressed', String(isDark));
+    if (isDark) {
+      root.setAttribute('data-theme', 'dark');
+    } else {
+      root.removeAttribute('data-theme');
     }
+    toggleBtn.setAttribute('aria-pressed', String(isDark));
+    toggleBtn.setAttribute(
+      'aria-label',
+      isDark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'
+    );
   };
 
-  applyTheme(savedTheme);
+  const savedTheme = loadFromStorage<string | null>(THEME_KEY, null);
+  const initialTheme: string =
+    savedTheme ?? (mediaQuery.matches ? 'dark' : 'light');
+  applyTheme(initialTheme);
 
-  toggleBtn?.addEventListener('click', () => {
-    const current = document.documentElement.getAttribute('data-theme');
-    const next = current === 'dark' ? 'light' : 'dark';
-    saveToStorage<string>(THEME_KEY, next);
-    applyTheme(next);
+  toggleBtn.addEventListener('click', () => {
+    const nextTheme: string =
+      root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(nextTheme);
+    saveToStorage<string>(THEME_KEY, nextTheme);
+  });
+
+  mediaQuery.addEventListener('change', (event: MediaQueryListEvent) => {
+    const manualSaved = loadFromStorage<string | null>(THEME_KEY, null);
+    if (!manualSaved) {
+      applyTheme(event.matches ? 'dark' : 'light');
+    }
+  });
+}
+
+function setupScrollEffects(): void {
+  const progressBar = document.querySelector<HTMLElement>('#scroll-progress-bar');
+  const navbar = document.querySelector<HTMLElement>('#navbar');
+  const backToTop = document.querySelector<HTMLButtonElement>('#back-to-top');
+
+  let ticking: boolean = false;
+
+  const updateOnScroll = (): void => {
+    const scrollY: number = window.scrollY || window.pageYOffset;
+    const docHeight: number =
+      document.documentElement.scrollHeight - window.innerHeight;
+    const ratio: number =
+      docHeight > 0 ? Math.min(Math.max(scrollY / docHeight, 0), 1) : 0;
+
+    if (progressBar) {
+      progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+    if (navbar) {
+      navbar.classList.toggle('is-scrolled', scrollY > 12);
+    }
+    if (backToTop) {
+      if (scrollY > 320) {
+        backToTop.hidden = false;
+        requestAnimationFrame(() => backToTop.classList.add('is-visible'));
+      } else {
+        backToTop.classList.remove('is-visible');
+        window.setTimeout(() => {
+          if (window.scrollY <= 320) {
+            backToTop.hidden = true;
+          }
+        }, 250);
+      }
+    }
+
+    ticking = false;
+  };
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        requestAnimationFrame(updateOnScroll);
+        ticking = true;
+      }
+    },
+    { passive: true }
+  );
+
+  backToTop?.addEventListener('click', () => {
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    });
+  });
+
+  updateOnScroll();
+}
+
+function setupButtonRipple(): void {
+  if (prefersReducedMotion) return;
+
+  document.addEventListener('click', (event: MouseEvent) => {
+    const target = event.target as HTMLElement | null;
+    const btn = target?.closest<HTMLElement>('.btn');
+    if (!btn) return;
+
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const ripple = document.createElement('span');
+    ripple.className = 'btn__ripple';
+    ripple.style.width = `${size}px`;
+    ripple.style.height = `${size}px`;
+    ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
+    ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
+
+    btn.append(ripple);
+    ripple.addEventListener('animationend', () => ripple.remove());
   });
 }
 
 function initApp(): void {
   applyEnvMetadata();
   setupThemeToggle();
+  setupScrollEffects();
+  setupButtonRipple();
 
   const appRoot = document.querySelector<HTMLDivElement>('#app');
   if (!appRoot) {
     return;
   }
-
-  // Navigasi tab tanpa router (#penjelasan / Daftar Tugas)
-  const navTabs = document.createElement('nav');
-  navTabs.className = 'page-tabs';
-  navTabs.setAttribute('aria-label', 'Navigasi tampilan aplikasi');
-
-  const tasksTabBtn = document.createElement('button');
-  tasksTabBtn.type = 'button';
-  tasksTabBtn.className = 'page-tab';
-  tasksTabBtn.textContent = 'Daftar Tugas';
-
-  const docsTabBtn = document.createElement('button');
-  docsTabBtn.type = 'button';
-  docsTabBtn.className = 'page-tab';
-  docsTabBtn.textContent = 'Tentang Proyek';
-
-  navTabs.append(tasksTabBtn, docsTabBtn);
 
   const workspace = document.createElement('div');
   workspace.className = 'workspace-grid';
@@ -154,30 +241,94 @@ function initApp(): void {
   workspace.append(formController.section, listCard);
   const docsSection = createDocsSection();
 
-  const syncTabs = (): void => {
-    const isDocs = activeTab === 'docs';
-    tasksTabBtn.className = isDocs ? 'page-tab' : 'page-tab page-tab--active';
-    tasksTabBtn.setAttribute('aria-pressed', String(!isDocs));
+  // Navigasi Header & Mobile Drawer (menyamai profil/js/main.js)
+  const nav = document.querySelector<HTMLElement>('#primary-nav');
+  const navToggle = document.querySelector<HTMLButtonElement>('#nav-toggle');
+  const navLinks = document.querySelectorAll<HTMLAnchorElement>(
+    '.navbar__nav [data-tab-link]'
+  );
+  const allTabLinks = document.querySelectorAll<HTMLAnchorElement>('[data-tab-link]');
 
-    docsTabBtn.className = isDocs ? 'page-tab page-tab--active' : 'page-tab';
-    docsTabBtn.setAttribute('aria-pressed', String(isDocs));
+  const closeMenu = (): void => {
+    if (!nav || !navToggle) return;
+    nav.classList.remove('is-open');
+    navToggle.setAttribute('aria-expanded', 'false');
+    navToggle.setAttribute('aria-label', 'Buka menu navigasi');
+  };
+
+  if (nav && navToggle) {
+    navToggle.addEventListener('click', () => {
+      const isOpen = nav.classList.toggle('is-open');
+      navToggle.setAttribute('aria-expanded', String(isOpen));
+      navToggle.setAttribute(
+        'aria-label',
+        isOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'
+      );
+    });
+
+    document.addEventListener('keydown', (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && nav.classList.contains('is-open')) {
+        closeMenu();
+        navToggle.focus();
+      }
+    });
+
+    document.addEventListener('click', (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (
+        nav.classList.contains('is-open') &&
+        target &&
+        !nav.contains(target) &&
+        !navToggle.contains(target)
+      ) {
+        closeMenu();
+      }
+    });
+  }
+
+  const syncTabs = (scrollToTop: boolean = false): void => {
+    const isDocs: boolean = activeTab === 'docs';
+
+    navLinks.forEach((link) => {
+      const targetTab = link.getAttribute('data-tab-link');
+      const isActive = targetTab === activeTab;
+      link.classList.toggle('is-active', isActive);
+      if (isActive) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
 
     workspace.hidden = isDocs;
     docsSection.hidden = !isDocs;
+
+    if (scrollToTop) {
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
+    }
   };
 
-  tasksTabBtn.addEventListener('click', () => {
-    activeTab = 'tasks';
-    if (window.location.hash === '#penjelasan') {
-      history.replaceState(null, '', window.location.pathname);
-    }
-    syncTabs();
+  allTabLinks.forEach((link) => {
+    link.addEventListener('click', (event: MouseEvent) => {
+      event.preventDefault();
+      const target = link.getAttribute('data-tab-link');
+      activeTab = target === 'docs' ? 'docs' : 'tasks';
+      history.replaceState(
+        null,
+        '',
+        activeTab === 'docs' ? '#penjelasan' : window.location.pathname
+      );
+      closeMenu();
+      syncTabs(true);
+    });
   });
 
-  docsTabBtn.addEventListener('click', () => {
-    activeTab = 'docs';
-    history.replaceState(null, '', '#penjelasan');
-    syncTabs();
+  window.addEventListener('hashchange', () => {
+    activeTab = window.location.hash === '#penjelasan' ? 'docs' : 'tasks';
+    syncTabs(false);
   });
 
   const syncUI = (): void => {
@@ -214,7 +365,10 @@ function initApp(): void {
         },
         onEditTask: (task: Task) => {
           formController.startEdit(task);
-          formController.section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          formController.section.scrollIntoView({
+            behavior: prefersReducedMotion ? 'auto' : 'smooth',
+            block: 'start',
+          });
         },
         onDeleteTask: (id: string) => {
           const target = tasks.find((task) => task.id === id);
@@ -232,8 +386,8 @@ function initApp(): void {
     );
   };
 
-  appRoot.replaceChildren(navTabs, workspace, docsSection);
-  syncTabs();
+  appRoot.replaceChildren(workspace, docsSection);
+  syncTabs(false);
   syncUI();
 }
 
