@@ -19,32 +19,120 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('manajer-tugas-kuliah:theme');
+          var parsed = saved ? JSON.parse(saved) : null;
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (parsed === 'dark' || (!parsed && prefersDark)) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
 
-    <header class="site-header">
-      <div class="container site-header__inner">
-        <div class="site-header__brand">
-          <span class="brand-badge" aria-hidden="true">MT</span>
-          <div>
-            <h1 id="app-title" class="site-header__title">Manajer Tugas Kuliah</h1>
-            <p id="app-subtitle" class="site-header__subtitle">
-              Kelola jadwal &amp; progres tugas perkuliahan dengan rapi
-            </p>
+    <div class="scroll-progress" aria-hidden="true">
+      <div class="scroll-progress__bar" id="scroll-progress-bar"></div>
+    </div>
+
+    <header class="navbar" id="navbar">
+      <div class="container navbar__inner">
+        <a href="#beranda" class="navbar__brand" data-tab-link="tasks" aria-label="Beranda Manajer Tugas Kuliah">
+          <span class="navbar__logo" aria-hidden="true">MT</span>
+          <div class="navbar__brand-text">
+            <h1 id="app-title" class="navbar__title">Manajer Tugas Kuliah</h1>
+            <span id="app-version-badge" class="navbar__label">v1.0.0</span>
           </div>
-        </div>
-        <div class="site-header__meta">
-          <span id="app-version-badge" class="version-pill">v1.0.0</span>
-          <button
-            type="button"
-            id="theme-toggle"
-            class="btn btn--ghost btn--icon"
-            aria-label="Ganti tema tampilan"
-            aria-pressed="false"
-          >
-            Tema
-          </button>
+        </a>
+
+        <div class="navbar__right">
+          <nav class="navbar__nav" id="primary-nav" aria-label="Navigasi utama">
+            <ul class="navbar__list">
+              <li>
+                <a
+                  href="#beranda"
+                  class="navbar__link is-active"
+                  data-tab-link="tasks"
+                  aria-current="page"
+                >
+                  Daftar Tugas
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#penjelasan"
+                  class="navbar__link"
+                  data-tab-link="docs"
+                >
+                  Tentang Proyek
+                </a>
+              </li>
+            </ul>
+          </nav>
+
+          <div class="navbar__actions">
+            <button
+              type="button"
+              class="icon-btn theme-toggle"
+              id="theme-toggle"
+              aria-label="Ganti ke mode gelap"
+              aria-pressed="false"
+            >
+              <svg
+                class="theme-toggle__icon theme-toggle__icon--sun"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2"></path>
+                <path d="M12 20v2"></path>
+                <path d="m4.93 4.93 1.41 1.41"></path>
+                <path d="m17.66 17.66 1.41 1.41"></path>
+                <path d="M2 12h2"></path>
+                <path d="M20 12h2"></path>
+                <path d="m6.34 17.66-1.41 1.41"></path>
+                <path d="m19.07 4.93-1.41 1.41"></path>
+              </svg>
+              <svg
+                class="theme-toggle__icon theme-toggle__icon--moon"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="icon-btn navbar__hamburger"
+              id="nav-toggle"
+              aria-label="Buka menu navigasi"
+              aria-expanded="false"
+              aria-controls="primary-nav"
+            >
+              <span class="navbar__hamburger-line"></span>
+              <span class="navbar__hamburger-line"></span>
+              <span class="navbar__hamburger-line"></span>
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -59,10 +147,32 @@
           Manajer Tugas Kuliah &middot; v1.0.0
         </p>
         <p id="footer-author-info" class="site-footer__meta">
-          Dibuat oleh Sausan Syakira R
+          Dibuat oleh Sausan Syakira R (NIM: 1247050055)
         </p>
       </div>
     </footer>
+
+    <button
+      type="button"
+      class="back-to-top"
+      id="back-to-top"
+      aria-label="Kembali ke atas"
+      hidden
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m18 15-6-6-6 6"></path>
+      </svg>
+    </button>
 
     <script type="module" src="/src/main.ts"></script>
   </body>
